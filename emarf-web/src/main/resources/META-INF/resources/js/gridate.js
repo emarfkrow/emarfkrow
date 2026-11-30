@@ -698,7 +698,8 @@ $(function() {
                                     var dataView = callerGrid.getData();
                                     let data = dataView.getItems();
                                     if (!data[callerR]) {
-                                        data[callerR] = { id: callerR + 1 };
+                                        //data[callerR] = { id: callerR + 1 }; 一行目で参照サブを使うと一行目のidが「0」でなく「1」になってしまう
+                                        data[callerR] = { id: callerR };
                                     }
                                     let callerColumnName = Casing.toUpper(camel);
                                     data[callerR][callerColumnName] = dataItem[columnName];
