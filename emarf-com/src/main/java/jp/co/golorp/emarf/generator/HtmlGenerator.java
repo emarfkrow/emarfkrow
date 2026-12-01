@@ -904,9 +904,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
      */
     protected static void htmlNestGrid(final List<String> s, final TableInfo table, final List<TableInfo> tables,
             final Map<TableInfo, Integer> added, final boolean isParent, final String indent, final boolean isRefer) {
-
-        // 参照モデル
-        for (ColumnInfo column : table.getColumns().values()) {
+        for (ColumnInfo column : table.getColumns().values()) { // 参照モデル
             TableInfo e = column.getRefer();
             if (e != null) {
                 if (!added.containsKey(e)) {
@@ -917,8 +915,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
                 }
             }
         }
-        // 兄弟モデルの参照モデル
-        for (TableInfo bro : table.getBrothers()) {
+        for (TableInfo bro : table.getBrothers()) { // 兄弟モデルの参照モデル
             for (ColumnInfo column : bro.getColumns().values()) {
                 TableInfo e = column.getRefer();
                 if (e != null) {
@@ -931,35 +928,46 @@ public abstract class HtmlGenerator extends BeanGenerator {
                 }
             }
         }
-        // 転生元モデル：転生元は転生先で参照になるためisReferの外で処理する
-        if (table.getRebornFrom() != null) {
-            TableInfo e = table.getRebornFrom();
-            if (added.get(e) == null || added.get(e) != 0) {
-                if (!added.containsKey(e)) {
-                    String name = StringUtil.toPascalCase(e.getName());
-                    addGridJs(s, indent, table.getName(), name, "転生元モデル");
+        if (indent.length() == 0 || isRefer) { // 転生元・派生元・集約元は、検索条件用に１レベルのみ参照
+            if (table.getRebornFrom() != null) { // 転生元モデル：転生元は転生先で参照になるためisReferの外で処理する
+                TableInfo e = table.getRebornFrom();
+                if (added.get(e) == null || added.get(e) != 0) {
+                    if (!added.containsKey(e)) {
+                        addGridJs(s, indent, table.getName(), StringUtil.toPascalCase(e.getName()), "転生元モデル");
+                    }
+                    added.put(e, 0);
+                    htmlNestGrid(s, e, tables, added, false, indent + "  ", true);
                 }
-                added.put(e, 0);
-                htmlNestGrid(s, e, tables, added, false, indent + "  ", true);
+            }
+            for (ColumnInfo column : table.getColumns().values()) { // 派生元モデル
+                if (column.getDeriveFrom() != null) {
+                    TableInfo e = column.getDeriveFrom();
+                    if (added.get(e) != null && added.get(e) == 0) {
+                        continue;
+                    }
+                    if (!added.containsKey(e)) {
+                        String name = StringUtil.toPascalCase(e.getName());
+                        addGridJs(s, indent, table.getName(), name, "派生元モデル");
+                    }
+                    added.put(e, 0);
+                    htmlNestGrid(s, e, tables, added, false, indent + "  ", true);
+                }
+            }
+            if (table.getSummaryOfs().size() > 0) { // 集約元モデル
+                for (TableInfo e : table.getSummaryOfs()) {
+                    if (added.get(e) != null && added.get(e) == 0) {
+                        continue;
+                    }
+                    if (!added.containsKey(e)) {
+                        String name = StringUtil.toPascalCase(e.getName());
+                        addGridJs(s, indent, table.getName(), name, "集約元モデル");
+                    }
+                    added.put(e, 0);
+                    htmlNestGrid(s, e, tables, added, false, indent + "  ", false);
+                }
             }
         }
-        // 派生元モデル
-        for (ColumnInfo column : table.getColumns().values()) {
-            if (column.getDeriveFrom() != null) {
-                TableInfo e = column.getDeriveFrom();
-                if (added.get(e) != null && added.get(e) == 0) {
-                    continue;
-                }
-                if (!added.containsKey(e)) {
-                    String name = StringUtil.toPascalCase(e.getName());
-                    addGridJs(s, indent, table.getName(), name, "派生元モデル");
-                }
-                added.put(e, 0);
-                htmlNestGrid(s, e, tables, added, false, indent + "  ", true);
-            }
-        }
-        // 共生元モデル
-        if (table.getMergeFroms().size() > 0) {
+        if (table.getMergeFroms().size() > 0) { // 共生元モデル
             for (TableInfo e : table.getMergeFroms()) {
                 if (added.get(e) != null && added.get(e) == 0) {
                     continue;
@@ -972,10 +980,21 @@ public abstract class HtmlGenerator extends BeanGenerator {
                 htmlNestGrid(s, e, tables, added, false, indent + "  ", true);
             }
         }
-
+        if (table.getChoices().size() > 0) { // 選抜元モデル
+            for (TableInfo e : table.getChoices()) {
+                if (added.get(e) != null && added.get(e) == 0) {
+                    continue;
+                }
+                if (!added.containsKey(e)) {
+                    String name = StringUtil.toPascalCase(e.getName());
+                    addGridJs(s, indent, table.getName(), name, "選抜元モデル");
+                }
+                added.put(e, 0);
+                htmlNestGrid(s, e, tables, added, false, indent + "  ", true);
+            }
+        }
         if (!isParent && !isRefer) {
-            // 親モデル
-            for (TableInfo e : table.getParents()) {
+            for (TableInfo e : table.getParents()) { // 親モデル
                 if (added.get(e) != null && added.get(e) == 0) {
                     continue;
                 }
@@ -986,8 +1005,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
                 added.put(e, 0);
                 htmlNestGrid(s, e, tables, added, true, indent + "  ", false);
             }
-            // 子モデル
-            for (TableInfo e : table.getChildren()) {
+            for (TableInfo e : table.getChildren()) { // 子モデル
                 if (added.get(e) != null && added.get(e) == 0) {
                     continue;
                 }
@@ -998,8 +1016,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
                 added.put(e, 0);
                 htmlNestGrid(s, e, tables, added, false, indent + "  ", false);
             }
-            // 転生先モデル
-            if (table.getRebornTo() != null) {
+            if (table.getRebornTo() != null /* && indent.length() == 0 単票に転生先グリッドがある */) { // 転生先モデル
                 TableInfo e = table.getRebornTo();
                 if (added.get(e) == null || added.get(e) != 0) {
                     if (!added.containsKey(e)) {
@@ -1010,8 +1027,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
                     htmlNestGrid(s, e, tables, added, false, indent + "  ", false);
                 }
             }
-            // 派生先モデル
-            if (table.getDeriveTos().size() > 0) {
+            if (table.getDeriveTos().size() > 0 && indent.length() == 0) { // 派生先モデル
                 for (TableInfo e : table.getDeriveTos()) {
                     if (added.get(e) != null && added.get(e) == 0) {
                         continue;
@@ -1024,23 +1040,8 @@ public abstract class HtmlGenerator extends BeanGenerator {
                     htmlNestGrid(s, e, tables, added, false, indent + "  ", false);
                 }
             }
-            //            // 集約元モデル
-            //            if (table.getSummaryOfs().size() > 0) {
-            //                for (TableInfo e : table.getSummaryOfs()) {
-            //                    if (added.get(e) != null && added.get(e) == 0) {
-            //                        continue;
-            //                    }
-            //                    if (!added.containsKey(e)) {
-            //                        String name = StringUtil.toPascalCase(e.getName());
-            //                        addGridJs(s, indent, table.getName(), name, "集約元モデル");
-            //                    }
-            //                    added.put(e, 0);
-            //                    htmlNestGrid(s, e, tables, added, false, indent + "  ", false);
-            //                }
-            //            }
-            // 集約先モデル
-            TableInfo e = table.getSummaryTo();
-            if (e != null) {
+            if (table.getSummaryTo() != null /* && indent.length() == 0 検索条件に集約先がある */) { // 集約先モデル
+                TableInfo e = table.getSummaryTo();
                 if (added.get(e) == null || added.get(e) != 0) {
                     if (!added.containsKey(e)) {
                         String name = StringUtil.toPascalCase(e.getName());

@@ -259,6 +259,8 @@ let Dialogate = {
 
         let isReborner = $link.hasClass('reborner');
 
+        let isDeriveTo = $link.hasClass('deriveTo');
+
         // hrefを取得。なければスキップ。
         let href = $link.attr('href');
         if (href == undefined) {
@@ -479,8 +481,10 @@ let Dialogate = {
                 let dialogLink = this;
                 // 転生ならネストしない
                 if (!isReborner || !$(dialogLink).hasClass('reborner')) {
-                    if (!isRefer || $(dialogLink).hasClass('refer') || $(dialogLink).hasClass('derivee')) {
-                        Dialogate.enable(dialogLink, indent + "  ", isRefer || $(dialogLink).hasClass('refer') || $(dialogLink).hasClass('derivee'));
+                    if (!isDeriveTo || !$(dialogLink).hasClass('deriveTo')) {
+                        if (!isRefer || $(dialogLink).hasClass('refer') || $(dialogLink).hasClass('derivee')) {
+                            Dialogate.enable(dialogLink, indent + "  ", isRefer || $(dialogLink).hasClass('refer') || $(dialogLink).hasClass('derivee'));
+                        }
                     }
                 }
             });

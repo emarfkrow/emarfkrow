@@ -451,8 +451,10 @@ public final class ServletUtil {
         }
 
         // データ認可用のログインID
-        HttpSession ses = request.getSession();
-        map.put(StringUtil.toCamelCase(BeanGenerator.AUTHD_USER_ID), ses.getAttribute(LoginFilter.AUTHN_KEY));
+        if (!StringUtil.isNullOrWhiteSpace(BeanGenerator.AUTHD_USER_ID)) {
+            HttpSession ses = request.getSession();
+            map.put(StringUtil.toCamelCase(BeanGenerator.AUTHD_USER_ID), ses.getAttribute(LoginFilter.AUTHN_KEY));
+        }
 
         return map;
     }
