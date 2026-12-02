@@ -156,16 +156,20 @@ $(function() {
 
             // 主キーの値もCSVで取得してダイアログに反映
             let vals = '';
-            for (let i in grid.getSelectedRows()) {
-                let r = grid.getSelectedRows()[i];
+            let orderedSelectedItems = [];
+            for (let i in grid.orderedSelectedIds) {
+                let r = grid.orderedSelectedIds[i];
                 let item = items[r];
                 if (vals != '') {
                     vals += ', ';
                 }
                 vals += item[field];
+                orderedSelectedItems[i] = item;
             }
-            $dialogDiv.find('[id$="' + id + '"]').text(vals);
+            //$dialogDiv.find('[id$="' + id + '"]').text(vals);
             $dialogDiv.find('[name$="' + id + '"]').val(vals);
+
+            Gridate.refresh(dialogId + '.' + gridId, orderedSelectedItems);
 
             // 全ての選択行で一致するカラム名と値を取得
             let summarySufs = null;

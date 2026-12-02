@@ -298,6 +298,9 @@ public final class FormValidator {
                 }
             }
             if (value != null) { // 送信値がある場合
+                if (method.getParameterTypes()[0] == List.class && value.toString().trim().length() == 0) {
+                    continue;
+                }
                 try {
                     if (value instanceof List) { // 送信値がListの場合
                         if (isNested) { // 兄弟モデルには子モデルを付けない

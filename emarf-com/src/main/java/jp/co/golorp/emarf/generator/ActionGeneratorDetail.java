@@ -63,15 +63,11 @@ public final class ActionGeneratorDetail extends BeanGenerator {
      * @param tables テーブル情報のリスト
      */
     private static void regist(final List<TableInfo> tables) {
-        // 出力フォルダを再作成
         String packagePath = (PKG_A + ".model.base").replace(".", File.separator);
         String packageDir = getProjectDir() + File.separator + DIR_J + File.separator + packagePath;
         Map<String, String> javaFilePaths = new LinkedHashMap<String, String>();
         for (TableInfo table : tables) {
-            if (table.isHistory() || table.isView() || table.isStatusFlow()) {
-                continue;
-            }
-            if (table.getPrimaryKeys().size() == 0) {
+            if (table.isHistory() || table.isView() || table.isStatusFlow() || table.getPrimaryKeys().size() == 0) {
                 continue;
             }
             String entity = StringUtil.toPascalCase(table.getName());
@@ -104,10 +100,6 @@ public final class ActionGeneratorDetail extends BeanGenerator {
             s.add("        Map<String, Object> map = new HashMap<String, Object>();");
             s.add("");
             s.add("        " + entity + " e = FormValidator.toBean(" + entity + ".class.getName(), form);");
-            //            if (!table.isView() && !StringUtil.isNullOrWhiteSpace(status) && table.getColumns().containsKey(status)) {
-            //                s.add("");
-            //                s.add("        e.set" + StringUtil.toPascalCase(status) + "(0);");
-            //            }
             s.add("");
             s.add("        if (e.isNew()) {");
             s.add("");
@@ -127,7 +119,7 @@ public final class ActionGeneratorDetail extends BeanGenerator {
                     String pk = summaryOf.getPrimaryKeys().get(0);
                     String prop = StringUtil.toCamelCase(pk);
                     s.add("");
-                    s.add("            //集約先に該当する場合は、集約元に主キーを反映");
+                    s.add("            //集約先に該当する場合は、集約元のチェック");
                     s.add("            String " + sKey + " = form.get(\"" + e + "." + prop + "\").toString();");
                     s.add("            if (!jp.co.golorp.emarf.lang.StringUtil.isNullOrWhiteSpace(" + sKey + ")) {");
                     s.add("                String[] summaryKeys = " + sKey + ".trim().split(\",\");");
@@ -150,12 +142,7 @@ public final class ActionGeneratorDetail extends BeanGenerator {
                         s.add("                        throw new OptLockError(\"error.already.summary\", \""
                                 + summaryOf.getRemarks() + "\");");
                         s.add("                    }");
-                        s.add("                    " + i + ".set" + acc + "(e.get" + acc + "());");
                     }
-                    s.add("                    if (" + i + ".update(at, by) != 1) {");
-                    s.add("                        throw new OptLockError(\"error.cant.insert\", \""
-                            + summaryOf.getRemarks() + "\");");
-                    s.add("                    }");
                     s.add("                }");
                     s.add("            }");
                 }
@@ -173,18 +160,52 @@ public final class ActionGeneratorDetail extends BeanGenerator {
             s.add("                throw new OptLockError(\"error.cant.update\", \"" + r + "\");");
             s.add("            }");
             s.add("        }");
+            if (table.getSummaryOfs().size() > 0) {
+                int sCount = 0;
+                for (TableInfo summaryOf : table.getSummaryOfs()) {
+                    if (summaryOf.getPrimaryKeys().size() != 1) {
+                        continue;
+                    }
+                    ++sCount;
+                    String sKey = "summaryKey" + sCount;
+                    String e = StringUtil.toPascalCase(summaryOf.getName());
+                    String i = StringUtil.toCamelCase(summaryOf.getName());
+                    String pk = summaryOf.getPrimaryKeys().get(0);
+                    String prop = StringUtil.toCamelCase(pk);
+                    s.add("");
+                    s.add("        //集約先に該当する場合は、集約元に主キーを反映");
+                    s.add("        int i" + sCount + " = 0;");
+                    s.add("        String[] summaryKeys" + sCount + " = null;");
+                    s.add("        String " + sKey + " = form.get(\"" + e + "." + prop + "\").toString();");
+                    s.add("        if (!jp.co.golorp.emarf.lang.StringUtil.isNullOrWhiteSpace(" + sKey + ")) {");
+                    s.add("            summaryKeys" + sCount + " = " + sKey + ".trim().split(\",\");");
+                    s.add("        }");
+                    s.add("        for (" + PKG_E + "." + e + " " + i + " : e.get" + e + "s()) {");
+                    s.add("            if (" + i + " == null) {");
+                    s.add("                " + i + " = " + PKG_E + "." + e + ".get(summaryKeys" + sCount + "[i" + sCount
+                            + "]);");
+                    s.add("            }");
+                    for (String fk : table.getPrimaryKeys()) {
+                        String acc = StringUtil.toPascalCase(fk);
+                        s.add("            " + i + ".set" + acc + "(e.get" + acc + "());");
+                    }
+                    s.add("            if (" + i + ".update(at, by) != 1) {");
+                    s.add("                throw new OptLockError(\"error.cant.insert\", \"" + summaryOf.getRemarks()
+                            + "\");");
+                    s.add("            }");
+                    s.add("            ++i" + sCount + ";");
+                    s.add("        }");
+                }
+            }
             s.add("");
             s.add("        return map;");
             s.add("    }");
             s.add("");
             s.add("}");
-
             String javaFilePath = packageDir + File.separator + entity + "RegistAction.java";
             javaFilePaths.put(javaFilePath, PKG_A + ".model.base." + entity + "RegistAction");
-
             FileUtil.writeFile(javaFilePath, s);
         }
-
         if (IS_GENERATE_AT_STARTUP) {
             for (Entry<String, String> e : javaFilePaths.entrySet()) {
                 BeanGenerator.javaCompile(e.getKey(), e.getValue());

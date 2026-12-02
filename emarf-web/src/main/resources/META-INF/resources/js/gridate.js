@@ -162,12 +162,14 @@ $(function() {
                 gridId = $dialog.attr('aria-describedby') + '.' + this.id;
 
                 // グリッドを配置したフォーム名から検索フォーム名に変換し、検索ボタンが取れれば、検索ボタンの対象グリッドIDも変更
-                let $gridForm = $gridDiv.parent('form');
-                let gridFormName = $gridForm.attr('name');
-                let searchFormName = gridFormName.replace(/SRegist/, 'Search');
-                let $searchForm = $dialog.find('form[name="' + searchFormName + '"]');
-                let $searchButton = $searchForm.find('[data-gridId="' + this.id + '"]');
-                $searchButton.attr('data-gridId', gridId);
+                if ($gridDiv.parent('form').length > 0) {
+                    let $gridForm = $gridDiv.parent('form');
+                    let gridFormName = $gridForm.attr('name');
+                    let searchFormName = gridFormName.replace(/SRegist/, 'Search');
+                    let $searchForm = $dialog.find('form[name="' + searchFormName + '"]');
+                    let $searchButton = $searchForm.find('[data-gridId="' + this.id + '"]');
+                    $searchButton.attr('data-gridId', gridId);
+                }
 
                 // ページャIDも「ダイアログID.ページャID」に変換
                 let pagerId = gridId.replace(/Grid$/, 'Pager');
@@ -402,12 +404,18 @@ $(function() {
                     grid.registerPlugin(checkboxSelectColumn);
                 }
                 grid.setSelectionModel(new Slick.RowSelectionModel({ selectActiveRow: false }));
+                // 2. ソートやフィルタリング時にGridの選択状態を自動同期させる（重要）
+                dataView.syncGridSelection(grid, true);
             } else if (selectionMode == 'row') {
                 // 行選択モード
                 grid.setSelectionModel(new Slick.RowSelectionModel());
+                // 2. ソートやフィルタリング時にGridの選択状態を自動同期させる（重要）
+                dataView.syncGridSelection(grid, true);
             } else if (!isDialog) {
                 // セル範囲選択モード
                 grid.setSelectionModel(new Slick.CellSelectionModel());
+                // 2. ソートやフィルタリング時にGridの選択状態を自動同期させる（重要）
+                dataView.syncGridSelection(grid, true);
             }
 
             /*
@@ -888,10 +896,28 @@ $(function() {
             //				grid.onMouseLeave.subscribe(function(a, b, c, d, e, f, g) { });
             //				grid.onRendered.subscribe(function(a, b, c, d, e, f, g) { });
             //				grid.onScroll.subscribe(function(a, b, c, d, e, f, g) { });
-            //				grid.onSelectedRowsChanged.subscribe(function(e, args) {
-            //					console.debug(e);
-            //					console.debug(args);
-            //				});
+            // 選択した順番でアイテムのIDを保持する配列
+            grid.orderedSelectedIds = [];
+            grid.onSelectedRowsChanged.subscribe(function(e, args) {
+
+                // 現在選択されている行インデックスから、該当データのID一覧を取得
+                const currentSelectedIds = args.rows
+                    .map(rowIdx => dataView.getItem(rowIdx))
+                    .filter(item => item !== undefined) // 念のためundefinedを除外
+                    .map(item => item.id);
+
+                // 選択解除されたIDを配列から削除
+                grid.orderedSelectedIds = grid.orderedSelectedIds.filter(id => currentSelectedIds.includes(id));
+
+                // 新たに選択されたIDを末尾に追加（選択順を維持）
+                currentSelectedIds.forEach(id => {
+                    if (!grid.orderedSelectedIds.includes(id)) {
+                        grid.orderedSelectedIds.push(id);
+                    }
+                });
+
+                console.log("選択した順番のID:", grid.orderedSelectedIds);
+            });
             //				grid.onSetOptions.subscribe(function(a, b, c, d, e, f, g) { });
             grid.onSort.subscribe(function(e, args) {
                 var cols = args.sortCols;
