@@ -207,6 +207,12 @@ $(function() {
                 if (gridId.indexOf('Dialog') < 0) {
                     Base.resizeNav();
                 }
+                //TODO グリッドのスクロール
+                if (sessionStorage['gridScrollTop'] != undefined) {
+                    Gridate.grids[gridId].scrollTo(sessionStorage['gridScrollTop']);
+                    Gridate.grids[gridId].invalidate();
+                    sessionStorage.removeItem('gridScrollTop');
+                }
             };
 
         } else if (graphId != undefined) {
@@ -310,13 +316,30 @@ $(function() {
                 let $articleDiv = $('body>div.article');
                 let $searchButton = $articleDiv.find('button[id^="Search"]');
                 if ($searchButton.length > 0) {
-                    callback = function() { $searchButton.click(); };
+                    callback = function() {
+                        //TODO グリッドのスクロール
+                        if ($searchButton.attr('data-gridId')) {
+                            let gridId = $searchButton.attr('data-gridId');
+                            let gridScrollTop = Gridate.grids[gridId].getViewportNode().scrollTop;
+                            sessionStorage['gridScrollTop'] = gridScrollTop;
+                        }
+                        $searchButton.click();
+                    };
                 } else {
                     if (window.opener) {
                         let $articleDiv = $(window.opener.document).find('body>div.article');
                         let $searchButton = $articleDiv.find('button[id^="Search"]');
                         if ($searchButton.length > 0) {
-                            callback = function() { $searchButton.click(); window.close(); };
+                            callback = function() {
+                                //TODO グリッドのスクロール
+                                if ($searchButton.attr('data-gridId')) {
+                                    let gridId = $searchButton.attr('data-gridId');
+                                    let gridScrollTop = Gridate.grids[gridId].getViewportNode().scrollTop;
+                                    sessionStorage['gridScrollTop'] = gridScrollTop;
+                                }
+                                $searchButton.click();
+                                window.close();
+                            };
                         } else {
                             callback = function() { window.document.location.reload(); };
                         }
@@ -331,7 +354,15 @@ $(function() {
                 let $searchButton = $dialogDiv.find('button[id^="Search"]');
                 if ($searchButton.length > 0) {
                     // ダイアログ内に検索ボタンがある場合は再検索
-                    callback = function() { $searchButton.click(); };
+                    callback = function() {
+                        //TODO グリッドのスクロール
+                        if ($searchButton.attr('data-gridId')) {
+                            let gridId = $searchButton.attr('data-gridId');
+                            let gridScrollTop = Gridate.grids[gridId].getViewportNode().scrollTop;
+                            sessionStorage['gridScrollTop'] = gridScrollTop;
+                        }
+                        $searchButton.click();
+                    };
                 } else {
                     // ダイアログ内に検索ボタンがない場合
 
@@ -347,6 +378,12 @@ $(function() {
                             // 親画面に検索ボタンがあれば、ダイアログを閉じて再検索
                             callback = function() {
                                 $dialogDiv.dialog('close');
+                                //TODO グリッドのスクロール
+                                if ($searchButton.attr('data-gridId')) {
+                                    let gridId = $searchButton.attr('data-gridId');
+                                    let gridScrollTop = Gridate.grids[gridId].getViewportNode().scrollTop;
+                                    sessionStorage['gridScrollTop'] = gridScrollTop;
+                                }
                                 $searchButton.click();
                             };
                         } else {
@@ -362,6 +399,12 @@ $(function() {
                             // 親ダイアログに検索ボタンがあれば、ダイアログを閉じて再検索
                             callback = function() {
                                 $dialogDiv.dialog('close');
+                                //TODO グリッドのスクロール
+                                if ($searchButton.attr('data-gridId')) {
+                                    let gridId = $searchButton.attr('data-gridId');
+                                    let gridScrollTop = Gridate.grids[gridId].getViewportNode().scrollTop;
+                                    sessionStorage['gridScrollTop'] = gridScrollTop;
+                                }
                                 $searchButton.click();
                             };
                         } else {
