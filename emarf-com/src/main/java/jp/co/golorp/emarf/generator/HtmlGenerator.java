@@ -209,115 +209,96 @@ public abstract class HtmlGenerator extends BeanGenerator {
         Set<String> columnNames = new HashSet<String>();
 
         String e = StringUtil.toPascalCase(table.getName());
+
         if (table.getSummaryTo() != null) {
-            TableInfo summary = table.getSummaryTo();
+            TableInfo refer = table.getSummaryTo();
             for (ColumnInfo column : table.getColumns().values()) {
                 if (BeanGenerator.isMetaBy(column.getName())) {
                     continue;
                 }
-                if (!summary.getPrimaryKeys().contains(column.getName())) {
+                if (!refer.getPrimaryKeys().contains(column.getName())) {
                     continue;
                 }
                 String p = StringUtil.toCamelCase(column.getName());
-                String summaryE = StringUtil.toPascalCase(summary.getName());
-                String action = "";
-                String css = "";
-                //                if (summary.getStintInfo() != null && table != summary.getStintInfo()) {
-                action = "?action=" + summaryE + "Correct.ajax";
-                if (summary.getStintInfo() != null && table != summary.getStintInfo()) {
-                    action += "&isStint=1";
+                String r = StringUtil.toPascalCase(refer.getName());
+                String a = "?action=" + r + "Correct.ajax";
+                if (refer.getStintInfo() != null && table != refer.getStintInfo()) {
+                    a += "&isStint=1";
                 }
-                css = " correct";
-                //                }
-                columnNames.add(column.getName());
-                s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + summaryE + "S.html" + action
-                        + "}\" target=\"dialog\" class=\"refer gridRefer" + css + "\" th:text=\"#{" + summaryE
+                s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + r + "S.html" + a
+                        + "}\" target=\"dialog\" class=\"refer gridRefer correct\" th:text=\"#{" + r
                         + "S.title} + #{common.refer}\" tabindex=\"-1\">...</a>");
+                columnNames.add(column.getName());
             }
         } else if (table.getMergeFroms() != null && table.getMergeFroms().size() > 0) {
-            for (TableInfo mergeFrom : table.getMergeFroms()) {
+            for (TableInfo refer : table.getMergeFroms()) {
                 for (ColumnInfo column : table.getColumns().values()) {
                     if (BeanGenerator.isMetaBy(column.getName())) {
                         continue;
                     }
-                    if (!mergeFrom.getPrimaryKeys().contains(column.getName())) {
+                    if (!refer.getPrimaryKeys().contains(column.getName())) {
                         continue;
                     }
                     String p = StringUtil.toCamelCase(column.getName());
-                    String summaryE = StringUtil.toPascalCase(mergeFrom.getName());
-                    String action = "";
-                    String css = "";
-                    //                    if (mergeFrom.getStintInfo() != null && table != mergeFrom.getStintInfo()) {
-                    action = "?action=" + summaryE + "Correct.ajax";
-                    if (mergeFrom.getStintInfo() != null && table != mergeFrom.getStintInfo()) {
-                        action += "&isStint=1";
+                    String r = StringUtil.toPascalCase(refer.getName());
+                    String a = "?action=" + r + "Correct.ajax";
+                    if (refer.getStintInfo() != null && table != refer.getStintInfo()) {
+                        a += "&isStint=1";
                     }
-                    css = " correct";
-                    //                    }
-                    columnNames.add(column.getName());
-                    s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + summaryE + "S.html" + action
-                            + "}\" target=\"dialog\" class=\"refer gridRefer" + css + "\" th:text=\"#{" + summaryE
+                    s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + r + "S.html" + a
+                            + "}\" target=\"dialog\" class=\"refer gridRefer correct\" th:text=\"#{" + r
                             + "S.title} + #{common.refer}\" tabindex=\"-1\">...</a>");
+                    columnNames.add(column.getName());
                 }
             }
         } else if (table.getChoices() != null && table.getChoices().size() > 0) {
-            for (TableInfo choise : table.getChoices()) {
+            for (TableInfo refer : table.getChoices()) {
                 for (ColumnInfo column : table.getColumns().values()) {
                     if (BeanGenerator.isMetaBy(column.getName())) {
                         continue;
                     }
-                    if (!choise.getPrimaryKeys().contains(column.getName())) {
+                    if (!refer.getPrimaryKeys().contains(column.getName())) {
                         continue;
                     }
                     String p = StringUtil.toCamelCase(column.getName());
-                    String summaryE = StringUtil.toPascalCase(choise.getName());
-                    String action = "";
-                    String css = "";
-                    //                    if (choise.getStintInfo() != null && table != choise.getStintInfo()) {
-                    action = "?action=" + summaryE + "Correct.ajax";
-                    if (choise.getStintInfo() != null && table != choise.getStintInfo()) {
-                        action += "&isStint=1";
+                    String r = StringUtil.toPascalCase(refer.getName());
+                    String a = "?action=" + r + "Correct.ajax";
+                    if (refer.getStintInfo() != null && table != refer.getStintInfo()) {
+                        a += "&isStint=1";
                     }
-                    css = " correct";
-                    //                    }
-                    columnNames.add(column.getName());
-                    s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + summaryE + "S.html" + action
-                            + "}\" target=\"dialog\" class=\"refer gridRefer" + css + "\" th:text=\"#{" + summaryE
+                    s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + r + "S.html" + a
+                            + "}\" target=\"dialog\" class=\"refer gridRefer correct\" th:text=\"#{" + r
                             + "S.title} + #{common.refer}\" tabindex=\"-1\">...</a>");
+                    columnNames.add(column.getName());
                 }
             }
         }
 
         if (table.getDeriveFroms() != null && table.getDeriveFroms().size() > 0) {
-            for (TableInfo derivee : table.getDeriveFroms()) {
+            for (TableInfo refer : table.getDeriveFroms()) {
                 for (ColumnInfo column : table.getColumns().values()) {
                     if (columnNames.contains(column.getName())) {
-                        continue;
-                    }
-                    if (BeanGenerator.isMetaBy(column.getName())) {
-                        continue;
-                    }
-                    if (!derivee.getPrimaryKeys().contains(column.getName())) {
                         continue;
                     }
                     if (column.getNullable() == 0) {
                         continue;
                     }
-                    String p = StringUtil.toCamelCase(column.getName());
-                    String summaryE = StringUtil.toPascalCase(derivee.getName());
-                    String action = "";
-                    String css = "";
-                    //                    if (derivee.getStintInfo() != null && table != derivee.getStintInfo()) {
-                    action = "?action=" + summaryE + "Correct.ajax";
-                    if (derivee.getStintInfo() != null && table != derivee.getStintInfo()) {
-                        action += "&isStint=1";
+                    if (BeanGenerator.isMetaBy(column.getName())) {
+                        continue;
                     }
-                    css = " correct";
-                    //                    }
-                    columnNames.add(column.getName());
-                    s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + summaryE + "S.html" + action
-                            + "}\" target=\"dialog\" class=\"refer gridRefer" + css + "\" th:text=\"#{" + summaryE
+                    if (!refer.getPrimaryKeys().contains(column.getName())) {
+                        continue;
+                    }
+                    String p = StringUtil.toCamelCase(column.getName());
+                    String r = StringUtil.toPascalCase(refer.getName());
+                    String a = "?action=" + r + "Correct.ajax";
+                    if (refer.getStintInfo() != null && table != refer.getStintInfo()) {
+                        a += "&isStint=1";
+                    }
+                    s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + r + "S.html" + a
+                            + "}\" target=\"dialog\" class=\"refer gridRefer correct\" th:text=\"#{" + r
                             + "S.title} + #{common.refer}\" tabindex=\"-1\">...</a>");
+                    columnNames.add(column.getName());
                 }
             }
         }
@@ -329,18 +310,13 @@ public abstract class HtmlGenerator extends BeanGenerator {
                 }
                 String p = StringUtil.toCamelCase(column.getName());
                 TableInfo refer = column.getRefer();
-                String referE = StringUtil.toPascalCase(refer.getName());
-                String action = "";
-                String css = "";
-                //                if (refer.getStintInfo() != null && table != refer.getStintInfo()) {
-                action = "?action=" + referE + "Correct.ajax";
+                String r = StringUtil.toPascalCase(refer.getName());
+                String a = "?action=" + r + "Correct.ajax";
                 if (refer.getStintInfo() != null && table != refer.getStintInfo()) {
-                    action += "&isStint=1";
+                    a += "&isStint=1";
                 }
-                css = " correct";
-                //                }
-                s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + referE + "S.html" + action
-                        + "}\" target=\"dialog\" class=\"refer gridRefer" + css + "\" th:text=\"#{" + referE
+                s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + r + "S.html" + a
+                        + "}\" target=\"dialog\" class=\"refer gridRefer correct\" th:text=\"#{" + r
                         + "S.title} + #{common.refer}\" tabindex=\"-1\">...</a>");
             }
         }
@@ -1458,7 +1434,6 @@ public abstract class HtmlGenerator extends BeanGenerator {
                     String property = StringUtil.toCamelCase(columnName);
                     String fieldId = entity + "." + property;
                     s.add("        <div id=\"" + property + "\" class=\"stint\">");
-                    //                    s.add(htmlFieldsRefer(fieldId, "text", "refer", column, "", table, "refer"));
                     htmlFieldsSpan(s, fieldId, column, "stint");
                     addMeiSpan(s, table, column, "", isD);
                     s.add("        </div>");

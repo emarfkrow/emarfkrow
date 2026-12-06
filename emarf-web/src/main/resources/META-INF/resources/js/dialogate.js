@@ -115,9 +115,33 @@ $(function() {
             let stint = stints[i];
             let names = stint.id.split('.');
             let name = names[names.length - 1];
-            let parentVal = $form.find('[name$="' + name + '"]').val();
+            let parentItem = $form.find('[name$="' + name + '"]');
+            if (parentItem.length == 0) {
+                parentItem = $form.find('[name$="' + prefix + Casing.toPascal(name) + '"]');
+            }
+            let parentVal = null;
+            if (parentItem.length > 0) {
+                parentVal = parentItem.val();
+            } else {
+                let clickedIds = $clicked.prop('id').split('.');
+                let clickedId = clickedIds[clickedIds.length - 1];
+                $dialogDiv.find('.primaryKey').each(function() {
+                    let prefix = '';
+                    let keyNames = this.name.split('.');
+                    let keyName = keyNames[keyNames.length - 1];
+                    let re = new RegExp(keyName + '$', 'i');
+                    if (clickedId.match(re)) {
+                        prefix = clickedId.replace(re, '');
+                    }
+                    let stintName = prefix + Casing.toPascal(name);
+                    let gridName = clickedIds[clickedIds.length - 2];
+                    let grid = Gridate.grids[gridName];
+                    parentVal = grid.getData().getItems()[grid.getActiveCell().row][Casing.toUpper(stintName)];
+                });
+            }
             $(stint).text(parentVal);
             $(stint).val([parentVal]);
+            $(stint).attr('data-callerVal', parentVal);
         }
 
         // 集約先追加の場合
