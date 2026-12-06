@@ -321,9 +321,9 @@ public final class FormGenerator extends BeanGenerator {
             for (String pk : t2.getPrimaryKeys()) {
                 if (c.getName().matches("(?i).+" + pk + "$")) {
                     keyPrefix = c.getName().replaceAll("(?i)" + pk + "$", "");
-                    if (!keyPrefix.isEmpty()) {
-                        keyPrefix += "_";
-                    }
+                    //                    if (!keyPrefix.isEmpty()) {
+                    //                        keyPrefix += "_";
+                    //                    }
                     break;
                 }
             }
@@ -335,8 +335,10 @@ public final class FormGenerator extends BeanGenerator {
                 s.add("        " + i2 + "Params.put(\"" + StringUtil.toCamelCase(k2) + keySuf + "\", this."
                         + StringUtil.toCamelCase(keyPrefix + k2) + ");");
             }
-            if (isStint) {
-                s.add("        " + i2 + "Params.put(\"isStint\", \"1\");");
+            if (!isStint) {
+                s.add("        baseProcess.masterCheck(errors, \"" + e2 + "Search\", \"" + i2 + "\", " + i2
+                        + "Params, jp.co.golorp.emarf.util.Messages.get(\"" + e + "." + i2 + "\"));");
+            } else {
                 List<String> stintKeys = new ArrayList<String>();
                 for (String sk : st.getPrimaryKeys()) {
                     if (!sk.matches("(?i)^" + TEKIYO_BI + "$")) {
@@ -348,19 +350,18 @@ public final class FormGenerator extends BeanGenerator {
                     String p3 = StringUtil.toCamelCase(k3);
                     String contain = p3;
                     for (String colName : t.getColumns().keySet()) {
-                        if (StringUtil.endsWithIgnoreCase(k3, colName)) {
+                        if (StringUtil.endsWithIgnoreCase(k3, colName) && colName.startsWith(keyPrefix)) {
                             contain = StringUtil.toCamelCase(colName);
                             break;
                         }
                     }
-                    s.add("        " + i2 + "Params.put(\"" + p3 + "\", this." + contain + ");");
+                    s.add("        if (!jp.co.golorp.emarf.lang.StringUtil.isNullOrWhiteSpace(this." + contain
+                            + ")) {");
+                    s.add("            " + i2 + "Params.put(\"isStint\", \"1\");");
+                    s.add("            " + i2 + "Params.put(\"" + p3 + "\", this." + contain + ");");
+                    s.add("        }");
                 }
-            }
-            if (isStint) {
                 s.add("        baseProcess.masterCheck(errors, \"" + e2 + "Correct\", \"" + i2 + "\", " + i2
-                        + "Params, jp.co.golorp.emarf.util.Messages.get(\"" + e + "." + i2 + "\"));");
-            } else {
-                s.add("        baseProcess.masterCheck(errors, \"" + e2 + "Search\", \"" + i2 + "\", " + i2
                         + "Params, jp.co.golorp.emarf.util.Messages.get(\"" + e + "." + i2 + "\"));");
             }
         }
