@@ -321,9 +321,6 @@ public final class FormGenerator extends BeanGenerator {
             for (String pk : t2.getPrimaryKeys()) {
                 if (c.getName().matches("(?i).+" + pk + "$")) {
                     keyPrefix = c.getName().replaceAll("(?i)" + pk + "$", "");
-                    //                    if (!keyPrefix.isEmpty()) {
-                    //                        keyPrefix += "_";
-                    //                    }
                     break;
                 }
             }
