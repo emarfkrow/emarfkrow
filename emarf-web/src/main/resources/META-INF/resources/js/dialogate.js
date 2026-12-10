@@ -136,7 +136,9 @@ $(function() {
                     let stintName = prefix + Casing.toPascal(name);
                     let gridName = clickedIds[clickedIds.length - 2];
                     let grid = Gridate.grids[gridName];
-                    parentVal = grid.getData().getItems()[grid.getActiveCell().row][Casing.toUpper(stintName)];
+                    if (grid) {
+                        parentVal = grid.getData().getItems()[grid.getActiveCell().row][Casing.toUpper(stintName)];
+                    }
                 });
             }
             $(stint).text(parentVal);
