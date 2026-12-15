@@ -392,7 +392,7 @@ public final class SqlGenerator extends BeanGenerator {
         }
 
         //制約モデル
-        if (table.getStintInfo() != null) {
+        if (table.getStintInfos().size() > 0) {
             addStintSql(s, table);
         }
 
@@ -454,52 +454,67 @@ public final class SqlGenerator extends BeanGenerator {
      */
     private static void addStintSql(final List<String> sql, final TableInfo table) {
 
-        TableInfo stint = table.getStintInfo();
-
-        //        String anotherKey = "";
-        //        for (String pk : stint.getPrimaryKeys()) {
-        //            if (pk.equals(start)) {
-        //                continue;
-        //            }
-        //            if (!pk.equals(table.getPrimaryKeys().get(0))) {
-        //                anotherKey = pk;
-        //                break;
-        //            }
-        //        }
-
-        sql.add("    /*:is_stint*/ ");
-        sql.add("    AND EXISTS ( ");
-        sql.add("        SELECT");
-        sql.add("              * ");
-        sql.add("        FROM");
-        sql.add("            " + stint.getName() + " p ");
-        sql.add("        WHERE");
-        sql.add("            1 = 1 ");
-        if (stint.getColumns().containsKey(DELETE_F)) {
-            sql.add("            AND " + ASSIST.nvlZero("p." + DELETE_F) + " != 1 ");
-        }
-        if (stint.getColumns().containsKey(TEKIYO_BI)) {
-            sql.add("            AND " + ASSIST.nvlSysdate("p." + TEKIYO_BI) + " <= " + ASSIST.sysDate()
-                    + " ");
-        }
-        if (stint.getColumns().containsKey(HAISHI_BI)) {
-            sql.add("            AND " + ASSIST.dateAdd(ASSIST.nvlSysdate("p." + HAISHI_BI), 1) + " > "
-                    + ASSIST.sysDate());
-        }
-        List<String> primaryKeys = new ArrayList<String>(stint.getPrimaryKeys());
-        primaryKeys.remove(TEKIYO_BI.toLowerCase());
-        primaryKeys.remove(TEKIYO_BI.toUpperCase());
-        for (int i = 0; i < primaryKeys.size(); i++) {
-            String primaryKey = primaryKeys.get(i);
-            if (i < primaryKeys.size() - 1) {
-                String snake = StringUtil.toSnakeCase(primaryKey);
-                sql.add("            AND p." + primaryKey + " = :" + snake + " ");
-            } else {
-                sql.add("            AND p." + primaryKey + " = a." + primaryKey + " ");
+        if (table.getStintInfos().size() > 0) {
+            //            sql.add("    /*:is_stint*/ ");
+            for (TableInfo stint : table.getStintInfos()) {
+                List<String> primaryKeys = new ArrayList<String>(stint.getPrimaryKeys());
+                primaryKeys.remove(TEKIYO_BI.toLowerCase());
+                primaryKeys.remove(TEKIYO_BI.toUpperCase());
+                for (int i = 0; i < primaryKeys.size(); i++) {
+                    String primaryKey = primaryKeys.get(i);
+                    if (i < primaryKeys.size() - 1) {
+                        String snake = StringUtil.toSnakeCase(primaryKey);
+                        sql.add("    /*:" + snake + "*/");
+                    }
+                }
+                //        String anotherKey = "";
+                //        for (String pk : stint.getPrimaryKeys()) {
+                //            if (pk.equals(start)) {
+                //                continue;
+                //            }
+                //            if (!pk.equals(table.getPrimaryKeys().get(0))) {
+                //                anotherKey = pk;
+                //                break;
+                //            }
+                //        }
+                sql.add("    AND EXISTS ( ");
+                sql.add("        SELECT");
+                sql.add("              * ");
+                sql.add("        FROM");
+                sql.add("            " + stint.getName() + " p ");
+                sql.add("        WHERE");
+                sql.add("            1 = 1 ");
+                if (stint.getColumns().containsKey(DELETE_F)) {
+                    sql.add("            AND " + ASSIST.nvlZero("p." + DELETE_F) + " != 1 ");
+                }
+                if (stint.getColumns().containsKey(TEKIYO_BI)) {
+                    sql.add("            AND " + ASSIST.nvlSysdate("p." + TEKIYO_BI) + " <= " + ASSIST.sysDate()
+                            + " ");
+                }
+                if (stint.getColumns().containsKey(HAISHI_BI)) {
+                    sql.add("            AND " + ASSIST.dateAdd(ASSIST.nvlSysdate("p." + HAISHI_BI), 1) + " > "
+                            + ASSIST.sysDate());
+                }
+                for (int i = 0; i < primaryKeys.size(); i++) {
+                    String primaryKey = primaryKeys.get(i);
+                    if (i < primaryKeys.size() - 1) {
+                        String snake = StringUtil.toSnakeCase(primaryKey);
+                        sql.add("            AND p." + primaryKey + " = :" + snake + " ");
+                    } else {
+                        sql.add("            AND p." + primaryKey + " = a." + primaryKey + " ");
+                    }
+                }
+                sql.add("    ) ");
+                for (int i = 0; i < primaryKeys.size(); i++) {
+                    String primaryKey = primaryKeys.get(i);
+                    if (i < primaryKeys.size() - 1) {
+                        String snake = StringUtil.toSnakeCase(primaryKey);
+                        sql.add("    /*:" + snake + "*/");
+                    }
+                }
             }
+            //            sql.add("    /*:is_stint*/ ");
         }
-        sql.add("    ) ");
-        sql.add("    /*:is_stint*/ ");
     }
 
     /**

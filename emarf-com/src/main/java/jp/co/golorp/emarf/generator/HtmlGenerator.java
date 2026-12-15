@@ -222,7 +222,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
                 String p = StringUtil.toCamelCase(column.getName());
                 String r = StringUtil.toPascalCase(refer.getName());
                 String a = "?action=" + r + "Correct.ajax";
-                if (refer.getStintInfo() != null && table != refer.getStintInfo()) {
+                if (refer.getStintInfos().size() > 0 && !refer.getStintInfos().contains(table)) {
                     a += "&isStint=1";
                 }
                 s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + r + "S.html" + a
@@ -242,7 +242,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
                     String p = StringUtil.toCamelCase(column.getName());
                     String r = StringUtil.toPascalCase(refer.getName());
                     String a = "?action=" + r + "Correct.ajax";
-                    if (refer.getStintInfo() != null && table != refer.getStintInfo()) {
+                    if (refer.getStintInfos().size() > 0 && !refer.getStintInfos().contains(table)) {
                         a += "&isStint=1";
                     }
                     s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + r + "S.html" + a
@@ -263,7 +263,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
                     String p = StringUtil.toCamelCase(column.getName());
                     String r = StringUtil.toPascalCase(refer.getName());
                     String a = "?action=" + r + "Correct.ajax";
-                    if (refer.getStintInfo() != null && table != refer.getStintInfo()) {
+                    if (refer.getStintInfos().size() > 0 && !refer.getStintInfos().contains(table)) {
                         a += "&isStint=1";
                     }
                     s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + r + "S.html" + a
@@ -292,7 +292,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
                     String p = StringUtil.toCamelCase(column.getName());
                     String r = StringUtil.toPascalCase(refer.getName());
                     String a = "?action=" + r + "Correct.ajax";
-                    if (refer.getStintInfo() != null && table != refer.getStintInfo()) {
+                    if (refer.getStintInfos().size() > 0 && !refer.getStintInfos().contains(table)) {
                         a += "&isStint=1";
                     }
                     s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + r + "S.html" + a
@@ -312,7 +312,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
                 TableInfo refer = column.getRefer();
                 String r = StringUtil.toPascalCase(refer.getName());
                 String a = "?action=" + r + "Correct.ajax";
-                if (refer.getStintInfo() != null && table != refer.getStintInfo()) {
+                if (refer.getStintInfos().size() > 0 && !refer.getStintInfos().contains(table)) {
                     a += "&isStint=1";
                 }
                 s.add("        <a id=\"" + e + "Grid." + p + "\" th:href=\"@{/model/" + r + "S.html" + a
@@ -609,19 +609,20 @@ public abstract class HtmlGenerator extends BeanGenerator {
         s.add(e + ".legend   " + remarks);
         s.add(e + ".h3       " + remarks + "一覧");
 
-        if (table.getStintInfo() != null) {
+        if (table.getStintInfos().size() > 0) {
             s.add("");
-            TableInfo stint = table.getStintInfo();
-            for (String pk : stint.getPrimaryKeys()) {
-                if (!pk.equals(table.getPrimaryKeys().get(0))) {
-                    ColumnInfo column = stint.getColumns().get(pk);
-                    if (column.getRefer() != null) {
-                        TableInfo refer = column.getRefer();
-                        String entity = StringUtil.toPascalCase(refer.getName());
-                        String columnName = column.getName();
-                        String property = StringUtil.toCamelCase(columnName);
-                        String fieldId = entity + "." + property;
-                        s.add(fieldId + " " + column.getRemarks());
+            for (TableInfo stint : table.getStintInfos()) {
+                for (String pk : stint.getPrimaryKeys()) {
+                    if (!pk.equals(table.getPrimaryKeys().get(0))) {
+                        ColumnInfo column = stint.getColumns().get(pk);
+                        if (column.getRefer() != null) {
+                            TableInfo refer = column.getRefer();
+                            String entity = StringUtil.toPascalCase(refer.getName());
+                            String columnName = column.getName();
+                            String property = StringUtil.toCamelCase(columnName);
+                            String fieldId = entity + "." + property;
+                            s.add(fieldId + " " + column.getRemarks());
+                        }
                     }
                 }
             }
@@ -1048,7 +1049,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
      */
     protected static void htmlFields(final TableInfo t, final List<String> s, final boolean isD, final boolean isB,
             final boolean isP) {
-        if (!isD && t.getStintInfo() != null) { // 検索画面の場合は制約モデルの参照キーを出力
+        if (!isD && t.getStintInfos().size() > 0) { // 検索画面の場合は制約モデルの参照キーを出力
             htmlFieldsStint(t, s, isD);
         }
         String e = StringUtil.toPascalCase(t.getName());
@@ -1377,8 +1378,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
             // 詳細画面の制約キー
             if (isD) {
                 TableInfo refer = column.getRefer();
-                TableInfo stint = refer.getStintInfo();
-                if (stint != null && !table.getName().equals(stint.getName())) {
+                if (refer.getStintInfos().size() > 0 && !refer.getStintInfos().contains(table)) {
                     css += " correct";
                 }
             }
@@ -1423,20 +1423,21 @@ public abstract class HtmlGenerator extends BeanGenerator {
      * @param isD
      */
     private static void htmlFieldsStint(final TableInfo table, final List<String> s, final boolean isD) {
-        TableInfo stint = table.getStintInfo();
-        for (String pk : stint.getPrimaryKeys()) {
-            if (!pk.equals(table.getPrimaryKeys().get(0))) {
-                ColumnInfo column = stint.getColumns().get(pk);
-                if (column.getRefer() != null) {
-                    TableInfo refer = column.getRefer();
-                    String entity = StringUtil.toPascalCase(refer.getName());
-                    String columnName = column.getName();
-                    String property = StringUtil.toCamelCase(columnName);
-                    String fieldId = entity + "." + property;
-                    s.add("        <div id=\"" + property + "\" class=\"stint\">");
-                    htmlFieldsSpan(s, fieldId, column, "stint");
-                    addMeiSpan(s, table, column, "", isD);
-                    s.add("        </div>");
+        for (TableInfo stint : table.getStintInfos()) {
+            for (String pk : stint.getPrimaryKeys()) {
+                if (!pk.equals(table.getPrimaryKeys().get(0))) {
+                    ColumnInfo column = stint.getColumns().get(pk);
+                    if (column.getRefer() != null) {
+                        TableInfo refer = column.getRefer();
+                        String entity = StringUtil.toPascalCase(refer.getName());
+                        String columnName = column.getName();
+                        String property = StringUtil.toCamelCase(columnName);
+                        String fieldId = entity + "." + property;
+                        s.add("        <div id=\"" + property + "\" class=\"stint\">");
+                        htmlFieldsSpan(s, fieldId, column, "stint");
+                        addMeiSpan(s, table, column, "", isD);
+                        s.add("        </div>");
+                    }
                 }
             }
         }
@@ -1461,7 +1462,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
             if (meiColumnName != null && !table.getColumns().containsKey(meiColumnName)) {
 
                 String meiId = entity + "." + StringUtil.toCamelCase(meiColumnName);
-                String referDef = getReferDef(entity, column, refer, isD);
+                String referDef = getReferDef(table, column, refer, isD);
 
                 String cssClass = "";
                 if (!StringUtil.isNullOrWhiteSpace(css)) {
@@ -1500,14 +1501,14 @@ public abstract class HtmlGenerator extends BeanGenerator {
 
         TableInfo refer = column.getRefer();
         String referName = StringUtil.toPascalCase(refer.getName());
-        String referDef = getReferDef(entity, column, refer, referCss.contains("correct"));
+        String referDef = getReferDef(table, column, refer, referCss.contains("correct"));
         tag += "<input type=\"" + type + "\" id=\"" + fieldId + "\" name=\"" + fieldId + "\" maxlength=\"" + max
                 + "\" class=\"" + css + "\"" + referDef + dataFormat + " />";
 
         if (referCss.contains("correct")) {
             //選択リンク
             String href = "/model/" + referName + "S.html?action=" + referName + "Correct.ajax";
-            if (refer.getStintInfo() != null && table != refer.getStintInfo()) {
+            if (refer.getStintInfos().size() > 0 && !refer.getStintInfos().contains(table)) {
                 href += "&isStint=1";
             }
             tag += "<a id=\"" + fieldId + "\" th:href=\"@{" + href + "}\" target=\"dialog\" class=\"" + referCss
@@ -1696,17 +1697,19 @@ public abstract class HtmlGenerator extends BeanGenerator {
 
     /**
      * 参照定義の取得
-     * @param entityName 参照元エンティティ名
+     * @param table 参照元エンティティ
      * @param column 参照元カラム
      * @param referInfo 参照先エンティティ情報
      * @param isD
      * @return 参照HTML文字列
      */
-    private static String getReferDef(final String entityName, final ColumnInfo column, final TableInfo referInfo,
+    private static String getReferDef(final TableInfo table, final ColumnInfo column, final TableInfo referInfo,
             final boolean isD) {
 
         //        // カラム名が参照キーに合致する場合
         //        if (StringUtil.endsWith(REFER_PAIRS, columnName)) {
+
+        String entityName = StringUtil.toPascalCase(table.getName());
 
         String columnName = column.getName();
 
@@ -1764,8 +1767,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
                 String dataJson = " data-json=\"" + referName + "Search.json\"";
                 if (isD && !column.isMeta()) {
                     dataJson = " data-json=\"" + referName + "Correct.json\"";
-                    if (referInfo.getStintInfo() != null
-                            && !entityName.equals(StringUtil.toPascalCase(referInfo.getStintInfo().getName()))) {
+                    if (referInfo.getStintInfos().size() > 0 && !referInfo.getStintInfos().contains(table)) {
                         dataJson = " data-json=\"" + referName + "Correct.json?isStint=1\"";
                     }
                 }

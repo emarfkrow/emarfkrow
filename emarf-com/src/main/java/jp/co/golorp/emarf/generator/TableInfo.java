@@ -86,6 +86,9 @@ public class TableInfo {
     /** ガントチャートならtrue */
     private boolean isGantt;
 
+    /** 制約モデルならtrue */
+    private boolean isStint;
+
     /**
      * @return boolean
      */
@@ -154,11 +157,11 @@ public class TableInfo {
     /** 自身が参照先ならtrue */
     private boolean isRefer;
 
-    /** 組合せモデルならtrue */
+    /** 組合せモデルリスト */
     private List<TableInfo> comboInfos = new ArrayList<TableInfo>();
 
-    /** 制約テーブル */
-    private TableInfo stintInfo;
+    /** 制約モデルリスト（照会時に外部の検索条件になりうるテーブル） */
+    private List<TableInfo> stintInfos = new ArrayList<TableInfo>();
 
     /** 統合先テーブル */
     private TableInfo mergeTo;
@@ -582,15 +585,15 @@ public class TableInfo {
     /**
      * @return stintInfo
      */
-    public TableInfo getStintInfo() {
-        return stintInfo;
+    public List<TableInfo> getStintInfos() {
+        return stintInfos;
     }
 
     /**
      * @param p セットする stintInfo
      */
-    public void setStintInfo(final TableInfo p) {
-        this.stintInfo = p;
+    public void setStintInfos(final List<TableInfo> p) {
+        this.stintInfos = p;
     }
 
     /**
@@ -605,6 +608,20 @@ public class TableInfo {
      */
     public void setRefer(final boolean p) {
         this.isRefer = p;
+    }
+
+    /**
+     * @return boolean
+     */
+    public boolean isStint() {
+        return isStint;
+    }
+
+    /**
+     * @param p
+     */
+    public void setStint(final boolean p) {
+        this.isStint = p;
     }
 
 }

@@ -1134,7 +1134,8 @@ public final class DataSources {
                 }
                 log += "  stint at  " + lastCombo.getName();
                 // MHR_USER.setStintInfo(MHR_USER_POS);
-                lastCombo.setStintInfo(saki);
+                lastCombo.getStintInfos().add(saki);
+                saki.setStint(true);
             }
             LOG.debug(log);
         }
@@ -1859,10 +1860,11 @@ public final class DataSources {
                 }
             }
 
-            if (table.getStintInfo() != null) {
+            if (table.getStintInfos().size() > 0) {
                 LOG.info("    Stint:");
-                TableInfo stint = table.getStintInfo();
-                LOG.info("        " + stint.getName() + " " + stint.getPrimaryKeys());
+                for (TableInfo stint : table.getStintInfos()) {
+                    LOG.info("        " + stint.getName() + " " + stint.getPrimaryKeys());
+                }
             }
 
             if (table.getParents().size() > 0) {

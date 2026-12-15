@@ -288,8 +288,8 @@ public final class Queries {
                 parameterValue = parameterValue.replaceAll("\n", " ");
             }
 
-            rawSql = rawSql.replaceFirst(":" + parameterName, parameterValue);
-            logSql = logSql.replaceFirst(":" + parameterName, parameterValue);
+            rawSql = rawSql.replaceFirst("(?<=(--|\\/\\*)) *:" + parameterName, parameterValue);
+            logSql = logSql.replaceFirst("(?<=(--|\\/\\*)) *:" + parameterName, parameterValue);
         }
 
         // SQL内の名前付きパラメータ「:***」をプレースホルダ「?」に置換して、出現箇所に応じてパラメータを追加
@@ -342,7 +342,7 @@ public final class Queries {
         }
 
         // ログ用SQLを出力
-        LOG.debug("\r\n\r\n" + logSql + "\r\n");
+        LOG.debug("\r\n\r\n" + params + "\r\n\r\n" + logSql + "\r\n");
 
         return rawSql;
     }

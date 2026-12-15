@@ -76,55 +76,63 @@ public final class FormGenerator extends BeanGenerator {
             if (t.isHistory() || t.isView() || t.isStatusFlow()) {
                 continue;
             }
-            String ent = StringUtil.toPascalCase(t.getName());
+            String e = StringUtil.toPascalCase(t.getName());
             List<String> s = new ArrayList<String>();
             s.add("package " + PKG_F + ".model.base;");
             addImports(s);
             addAuthor(s, t.getRemarks() + "登録フォーム");
-            s.add("public class " + ent + "RegistForm implements IForm {");
-            //            s.add("");
-            //            s.add("    /** logger */");
-            //            s.add("    private static final Logger LOG = LoggerFactory.getLogger(" + entity + "RegistForm.class);");
-            for (ColumnInfo c : t.getColumns().values()) {
-                // レコードメタデータならスキップ。updateDtは楽観ロック用に必要
+            s.add("public class " + e + "RegistForm implements IForm {");
+            for (ColumnInfo c : t.getColumns().values()) { // レコードメタデータならスキップ。updateDtは楽観ロック用に必要
                 boolean isUpdTs = c.getName().matches("(?i)^" + UPDATE_AT + "$");
                 if (!isUpdTs && BeanGenerator.isMetaTsBy(c.getName())) {
                     continue;
                 }
-                if (!c.isMeta() && c.getRefer() != null && c.getRefer().getStintInfo() != null) {
-                    for (String pk2 : c.getRefer().getStintInfo().getPrimaryKeys()) {
-                        if (pk2.matches("(?i)^" + TEKIYO_BI + "$")) {
-                            break;
-                        }
-                        boolean isContain = false;
-                        for (String colName : t.getColumns().keySet()) {
-                            if (StringUtil.endsWithIgnoreCase(pk2, colName)) {
-                                isContain = true;
+                if (!c.isMeta() && c.getRefer() != null && c.getRefer().getStintInfos().size() > 0 && !t.isStint()) {
+                    for (TableInfo stint : c.getRefer().getStintInfos()) { // 参照元カラム名の接頭辞を取得する
+                        String srcPrefix = "";
+                        for (String pk : stint.getPrimaryKeys()) {
+                            if (StringUtil.endsWithIgnoreCase(pk, c.getName())) {
+                                srcPrefix = c.getName().replaceAll("(?i)" + pk + "$", "");
                                 break;
                             }
                         }
-                        if (isContain) {
-                            break;
+                        for (String pk : stint.getPrimaryKeys()) { // 制約モデルのキーが適用日なら終了
+                            if (pk.matches("(?i)^" + TEKIYO_BI + "$")) {
+                                break;
+                            }
+                            boolean isContain = false; // キー名に後方一致するカラム名があれば終了
+                            for (String colName : t.getColumns().keySet()) {
+                                if (StringUtil.endsWithIgnoreCase(pk, colName)) { // 参照元「c」とキー候補「colName」に異なる接頭辞が付与されている場合は含まない
+                                    String colPrefix = colName.replaceAll("(?i)" + pk + "$", "");
+                                    if (!(srcPrefix.length() > 0 && colPrefix.length() > 0
+                                            && !srcPrefix.equals(colPrefix))) {
+                                        isContain = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (isContain) {
+                                break;
+                            }
+                            if (t.getStintKeys().contains(pk)) { // キー名が既出ならスキップ
+                                continue;
+                            }
+                            t.getStintKeys().add(pk);
+                            ColumnInfo k = stint.getColumns().get(pk); // 制約モデル用のプロパティを補完
+                            s.add("");
+                            s.add("    /** 参照先制約：" + k.getRemarks() + " */");
+                            s.add("    private String " + StringUtil.toCamelCase(pk) + ";");
+                            s.add("");
+                            s.add("    /** @param p " + k.getRemarks() + " */");
+                            s.add("    public void set" + StringUtil.toPascalCase(pk) + "(final String p) {");
+                            s.add("        this." + StringUtil.toCamelCase(pk) + " = p;");
+                            s.add("    }");
                         }
-                        if (t.getStintKeys().contains(pk2)) {
-                            continue;
-                        }
-                        t.getStintKeys().add(pk2);
-                        ColumnInfo k = c.getRefer().getStintInfo().getColumns().get(pk2);
-                        s.add("");
-                        s.add("    /** 参照先制約：" + k.getRemarks() + " */");
-                        s.add("    private String " + StringUtil.toCamelCase(pk2) + ";");
-                        s.add("");
-                        s.add("    /** @param p " + k.getRemarks() + " */");
-                        s.add("    public void set" + StringUtil.toPascalCase(pk2) + "(final String p) {");
-                        s.add("        this." + StringUtil.toCamelCase(pk2) + " = p;");
-                        s.add("    }");
                     }
                 }
                 String p = StringUtil.toCamelCase(c.getName()); // property
                 String a = StringUtil.toPascalCase(c.getName()); // accessor
-                s.add("");
-                s.add("    /** " + c.getRemarks() + " */");
+                s.add("\r\n    /** " + c.getRemarks() + " */");
                 javaFormDetailRegistChecks(s, t, c);
                 if (c.getNullable() == 1) {
                     if (StringUtil.endsWith(INPUT_F_SUFS, c.getName())) {
@@ -200,8 +208,8 @@ public final class FormGenerator extends BeanGenerator {
             }
             javaFormDetailRegistRelCheck(t, s);
             s.add("}");
-            String javaFilePath = packageDir + File.separator + ent + "RegistForm.java";
-            javaFilePaths.put(javaFilePath, PKG_F + ".model.base." + ent + "RegistForm");
+            String javaFilePath = packageDir + File.separator + e + "RegistForm.java";
+            javaFilePaths.put(javaFilePath, PKG_F + ".model.base." + e + "RegistForm");
             FileUtil.writeFile(javaFilePath, s);
         }
         if (IS_GENERATE_AT_STARTUP) {
@@ -238,43 +246,44 @@ public final class FormGenerator extends BeanGenerator {
                     continue;
                 }
                 TableInfo childColRefer = childCol.getRefer();
-                if (childColRefer.getStintInfo() == null) {
+                if (childColRefer.getStintInfos().size() == 0) {
                     continue;
                 }
-                TableInfo childColReferStint = childColRefer.getStintInfo(); // 子モデル列の参照先の制約モデル
-                for (String childColReferStintKey : childColReferStint.getPrimaryKeys()) {
-                    if (childColReferStintKey.matches("(?i)^" + TEKIYO_BI + "$")) {
-                        break; // 主キー内の適用日ならスキップ
-                    }
-                    boolean isChildContain = false;
-                    for (String childColName : child.getColumns().keySet()) {
-                        if (StringUtil.endsWithIgnoreCase(childColReferStintKey, childColName)) {
-                            isChildContain = true;
-                            break;
+                for (TableInfo childColReferStint : childColRefer.getStintInfos()) { // 子モデル列の参照先の制約モデル
+                    for (String childColReferStintKey : childColReferStint.getPrimaryKeys()) {
+                        if (childColReferStintKey.matches("(?i)^" + TEKIYO_BI + "$")) {
+                            break; // 主キー内の適用日ならスキップ
                         }
-                    }
-                    if (isChildContain) {
-                        break; // 子モデルに含まれるなら親モデルからの補完はしない
-                    }
-                    boolean isParentContain = false;
-                    for (String parentColName : t.getColumns().keySet()) {
-                        if (StringUtil.endsWithIgnoreCase(childColReferStintKey, parentColName)) {
-                            isParentContain = true;
-                            break;
+                        boolean isChildContain = false;
+                        for (String childColName : child.getColumns().keySet()) {
+                            if (StringUtil.endsWithIgnoreCase(childColReferStintKey, childColName)) {
+                                isChildContain = true;
+                                break;
+                            }
                         }
-                    }
-                    for (String parentColName : t.getStintKeys()) {
-                        if (StringUtil.endsWithIgnoreCase(childColReferStintKey, parentColName)) {
-                            isParentContain = true;
-                            break;
+                        if (isChildContain) {
+                            break; // 子モデルに含まれるなら親モデルからの補完はしない
                         }
+                        boolean isParentContain = false;
+                        for (String parentColName : t.getColumns().keySet()) {
+                            if (StringUtil.endsWithIgnoreCase(childColReferStintKey, parentColName)) {
+                                isParentContain = true;
+                                break;
+                            }
+                        }
+                        for (String parentColName : t.getStintKeys()) {
+                            if (StringUtil.endsWithIgnoreCase(childColReferStintKey, parentColName)) {
+                                isParentContain = true;
+                                break;
+                            }
+                        }
+                        if (!isParentContain) {
+                            break; // 親モデルに含まれるなら補完する
+                        }
+                        String a3 = StringUtil.toPascalCase(childColReferStintKey);
+                        String p3 = StringUtil.toCamelCase(childColReferStintKey);
+                        s.add("                " + i2 + "Form.set" + a3 + "(this." + p3 + ");");
                     }
-                    if (!isParentContain) {
-                        break; // 親モデルに含まれるなら補完する
-                    }
-                    String a3 = StringUtil.toPascalCase(childColReferStintKey);
-                    String p3 = StringUtil.toCamelCase(childColReferStintKey);
-                    s.add("                " + i2 + "Form.set" + a3 + "(this." + p3 + ");");
                 }
             }
             s.add("                Map<String, String> gridErrors = new java.util.LinkedHashMap<String, String>();");
@@ -295,49 +304,73 @@ public final class FormGenerator extends BeanGenerator {
         if (t.getSummaryTo() != null) { // 集約先のマスタチェック
             addMasterCheck(s, e, t.getSummaryTo(), "集約先");
         }
-        for (ColumnInfo c : t.getColumns().values()) { // 列ごとに評価
-            if (BeanGenerator.isMetaBy(c.getName())) { // 登録者か更新者ならスキップ
+        addMasterCheckRefer(s, e, t);
+        s.add("    }");
+    }
+
+    /**
+     * @param s
+     * @param e
+     * @param t
+     */
+    private static void addMasterCheckRefer(final List<String> s, final String e, final TableInfo t) {
+
+        // 列ごとに評価
+        for (ColumnInfo c : t.getColumns().values()) {
+
+            // 登録者か更新者ならスキップ
+            if (c.isMeta()) {
                 continue;
             }
-            if (c.getRefer() == null || c.getRefer().isView()) { // 参照モデルがないか、参照モデルがビューならスキップ
+
+            // 参照モデルがないか、参照モデルがビューか、参照モデルがワークフローならスキップ
+            if (c.getRefer() == null || c.getRefer().isView() || c.getRefer().isStatusFlow()) {
                 continue;
             }
-            if (c.getRefer().isStatusFlow()) { // 参照モデルがワークフローならスキップ
-                continue;
-            }
-            TableInfo t2 = c.getRefer();
-            TableInfo st = t2.getStintInfo();
-            boolean isStint = st != null && st != t;
-            String e2 = StringUtil.toPascalCase(t2.getName());
-            String i2 = StringUtil.toCamelCase(c.getName());
+
+            // 制約付きの参照モデルか
+            List<TableInfo> stints = c.getRefer().getStintInfos();
+            boolean isStint = stints.size() > 0 && !stints.contains(t) && !t.isStint();
+
             s.add("");
             if (isStint) {
                 s.add("        // " + c.getRemarks() + " の制約チェック");
             } else {
                 s.add("        // " + c.getRemarks() + " のマスタチェック");
             }
-            s.add("        Map<String, Object> " + i2 + "Params = new java.util.HashMap<String, Object>();");
-            String keyPrefix = ""; // 該当する主キーと比べて、カラム名の接頭辞を判定する
-            for (String pk : t2.getPrimaryKeys()) {
+
+            String p = StringUtil.toCamelCase(c.getName());
+            s.add("        Map<String, Object> " + p + "Params = new java.util.HashMap<String, Object>();");
+
+            // 該当する主キーと比べて、カラム名の接頭辞を判定する
+            String prefix = "";
+            for (String pk : c.getRefer().getPrimaryKeys()) {
                 if (c.getName().matches("(?i).+" + pk + "$")) {
-                    keyPrefix = c.getName().replaceAll("(?i)" + pk + "$", "");
+                    prefix = c.getName().replaceAll("(?i)" + pk + "$", "");
                     break;
                 }
             }
-            for (String k2 : t2.getPrimaryKeys()) {
-                String keySuf = "";
-                if (t2.getColumns().get(k2).getDataType().equals("String")) {
-                    keySuf = "Full";
+
+            for (String pk : c.getRefer().getPrimaryKeys()) {
+                String suffix = "";
+                if (c.getRefer().getColumns().get(pk).getDataType().equals("String")) {
+                    suffix = "Full";
                 }
-                s.add("        " + i2 + "Params.put(\"" + StringUtil.toCamelCase(k2) + keySuf + "\", this."
-                        + StringUtil.toCamelCase(keyPrefix + k2) + ");");
+                s.add("        " + p + "Params.put(\"" + StringUtil.toCamelCase(pk) + suffix + "\", this."
+                        + StringUtil.toCamelCase(prefix + pk) + ");");
             }
+
+            String r = StringUtil.toPascalCase(c.getRefer().getName());
+
             if (!isStint) {
-                s.add("        baseProcess.masterCheck(errors, \"" + e2 + "Search\", \"" + i2 + "\", " + i2
-                        + "Params, jp.co.golorp.emarf.util.Messages.get(\"" + e + "." + i2 + "\"));");
-            } else {
+                s.add("        baseProcess.masterCheck(errors, \"" + r + "Search\", \"" + p + "\", " + p
+                        + "Params, jp.co.golorp.emarf.util.Messages.get(\"" + e + "." + p + "\"));");
+                continue;
+            }
+
+            for (TableInfo stint : c.getRefer().getStintInfos()) {
                 List<String> stintKeys = new ArrayList<String>();
-                for (String sk : st.getPrimaryKeys()) {
+                for (String sk : stint.getPrimaryKeys()) {
                     if (!sk.matches("(?i)^" + TEKIYO_BI + "$")) {
                         stintKeys.add(sk);
                     }
@@ -345,24 +378,22 @@ public final class FormGenerator extends BeanGenerator {
                 for (int i = 0; i < stintKeys.size() - 1; i++) {
                     String k3 = stintKeys.get(i);
                     String p3 = StringUtil.toCamelCase(k3);
-                    String contain = p3;
+                    String p4 = p3;
                     for (String colName : t.getColumns().keySet()) {
-                        if (StringUtil.endsWithIgnoreCase(k3, colName) && colName.startsWith(keyPrefix)) {
-                            contain = StringUtil.toCamelCase(colName);
+                        if (StringUtil.endsWithIgnoreCase(k3, colName) && colName.startsWith(prefix)) {
+                            p4 = StringUtil.toCamelCase(colName);
                             break;
                         }
                     }
-                    s.add("        if (!jp.co.golorp.emarf.lang.StringUtil.isNullOrWhiteSpace(this." + contain
-                            + ")) {");
-                    s.add("            " + i2 + "Params.put(\"isStint\", \"1\");");
-                    s.add("            " + i2 + "Params.put(\"" + p3 + "\", this." + contain + ");");
+                    s.add("        if (!jp.co.golorp.emarf.lang.StringUtil.isNullOrWhiteSpace(this." + p4 + ")) {");
+                    s.add("            " + p + "Params.put(\"isStint\", \"1\");");
+                    s.add("            " + p + "Params.put(\"" + p3 + "\", this." + p4 + ");");
                     s.add("        }");
                 }
-                s.add("        baseProcess.masterCheck(errors, \"" + e2 + "Correct\", \"" + i2 + "\", " + i2
-                        + "Params, jp.co.golorp.emarf.util.Messages.get(\"" + e + "." + i2 + "\"));");
             }
+            s.add("        baseProcess.masterCheck(errors, \"" + r + "Correct\", \"" + p + "\", " + p
+                    + "Params, jp.co.golorp.emarf.util.Messages.get(\"" + e + "." + p + "\"));");
         }
-        s.add("    }");
     }
 
     /**
