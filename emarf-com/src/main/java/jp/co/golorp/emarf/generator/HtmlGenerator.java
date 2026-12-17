@@ -447,6 +447,29 @@ public abstract class HtmlGenerator extends BeanGenerator {
             htmlFields(parent, s, true, false, true);
             s.add("      </fieldset>");
         }
+        if (table.getSummaryOfs().size() > 0) { // 集約元がある場合は出力
+            s.add("      <fieldset class=\"parent\">");
+            for (TableInfo summaryOf : table.getSummaryOfs()) {
+                String m = StringUtil.toPascalCase(summaryOf.getName());
+                s.add("        <legend th:text=\"#{SummaryOfs.legend}\">legend</legend>");
+                for (String pk : summaryOf.getPrimaryKeys()) {
+                    String p = StringUtil.toCamelCase(pk);
+                    //                    ColumnInfo primaryKey = summaryOf.getColumns().get(pk);
+                    //                    s.add("          <label>" + primaryKey.getRemarks() + ": </label>");
+                    //                    s.add("          <span id=\"" + m + "." + p + "\"></span>");
+                    s.add("        <div class=\"summary " + m + "s\">");
+                    s.add("          <input type=\"hidden\" id=\"" + m + "." + p + "\" name=\"" + m + "." + p
+                            + "\" />");
+                    s.add("          <h3 th:text=\"#{" + m + ".h3}\">h3</h3>");
+                    String frozen = String.valueOf(summaryOf.getPrimaryKeys().size());
+                    s.add("          <div id=\"" + m + "Grid\" data-frozenColumn=\"" + frozen
+                            + "\" th:data-href=\"@{/model/" + m
+                            + ".html}\" data-editable=\"false\" class=\"summaryOfs\"></div>");
+                    s.add("        </div>");
+                }
+            }
+            s.add("      </fieldset>");
+        }
         String css = "";
         if (table.isView()) {
             css = " class=\"view\"";
@@ -505,25 +528,6 @@ public abstract class HtmlGenerator extends BeanGenerator {
                 String r = StringUtil.toPascalCase(deriveTo.getName());
                 s.add("        <a th:href=\"@{/model/" + r + ".html}\" id=\"" + r + "\" target=\"dialog\" th:text=\"#{"
                         + r + ".add}\" class=\"deriveTo\" tabindex=\"-1\">" + deriveTo.getName() + "</a>");
-            }
-        }
-        if (table.getSummaryOfs().size() > 0) { // 集約元がある場合は主キー項目を出力
-            for (TableInfo summaryOf : table.getSummaryOfs()) {
-                String m = StringUtil.toPascalCase(summaryOf.getName());
-                for (String pk : summaryOf.getPrimaryKeys()) {
-                    String p = StringUtil.toCamelCase(pk);
-                    //                    ColumnInfo primaryKey = summaryOf.getColumns().get(pk);
-                    //                    s.add("          <label>" + primaryKey.getRemarks() + ": </label>");
-                    //                    s.add("          <span id=\"" + m + "." + p + "\"></span>");
-                    s.add("        <div class=\"summary " + m + "s\">");
-                    s.add("          <input type=\"hidden\" id=\"" + m + "." + p + "\" name=\"" + m + "." + p
-                            + "\" />");
-                    s.add("          <h3 th:text=\"#{" + m + ".h3}\">h3</h3>");
-                    String frozen = String.valueOf(summaryOf.getPrimaryKeys().size());
-                    s.add("          <div id=\"" + m + "Grid\" data-frozenColumn=\"" + frozen
-                            + "\" th:data-href=\"@{/model/" + m + ".html}\" class=\"childs\"></div>");
-                    s.add("        </div>");
-                }
             }
         }
         s.add("      </div>\r\n      <div class=\"submits\">");
