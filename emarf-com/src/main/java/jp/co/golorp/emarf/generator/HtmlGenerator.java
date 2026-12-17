@@ -449,24 +449,24 @@ public abstract class HtmlGenerator extends BeanGenerator {
         }
         if (table.getSummaryOfs().size() > 0) { // 集約元がある場合は出力
             s.add("      <fieldset class=\"parent\">");
+            s.add("        <legend th:text=\"#{SummaryOfs.legend}\">legend</legend>");
             for (TableInfo summaryOf : table.getSummaryOfs()) {
                 String m = StringUtil.toPascalCase(summaryOf.getName());
-                s.add("        <legend th:text=\"#{SummaryOfs.legend}\">legend</legend>");
+                s.add("        <div class=\"summary " + m + "s\">");
                 for (String pk : summaryOf.getPrimaryKeys()) {
                     String p = StringUtil.toCamelCase(pk);
                     //                    ColumnInfo primaryKey = summaryOf.getColumns().get(pk);
                     //                    s.add("          <label>" + primaryKey.getRemarks() + ": </label>");
                     //                    s.add("          <span id=\"" + m + "." + p + "\"></span>");
-                    s.add("        <div class=\"summary " + m + "s\">");
                     s.add("          <input type=\"hidden\" id=\"" + m + "." + p + "\" name=\"" + m + "." + p
                             + "\" />");
-                    s.add("          <h3 th:text=\"#{" + m + ".h3}\">h3</h3>");
-                    String frozen = String.valueOf(summaryOf.getPrimaryKeys().size());
-                    s.add("          <div id=\"" + m + "Grid\" data-frozenColumn=\"" + frozen
-                            + "\" th:data-href=\"@{/model/" + m
-                            + ".html}\" data-editable=\"false\" class=\"summaryOfs\"></div>");
-                    s.add("        </div>");
                 }
+                s.add("          <h3 th:text=\"#{" + m + ".h3}\">h3</h3>");
+                String frozen = String.valueOf(summaryOf.getPrimaryKeys().size());
+                s.add("          <div id=\"" + m + "Grid\" data-frozenColumn=\"" + frozen
+                        + "\" th:data-href=\"@{/model/" + m
+                        + ".html}\" data-editable=\"false\" class=\"summaryOfs\"></div>");
+                s.add("        </div>");
             }
             s.add("      </fieldset>");
         }
