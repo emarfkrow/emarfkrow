@@ -290,6 +290,22 @@ public final class ActionGeneratorDetail extends BeanGenerator {
 
             BeanGenerator.getCheckChilds(s, "e", table.getChildren(), 0);
 
+            table.getSummaryOfs().forEach(summaryOf -> {
+                String sm = summaryOf.getRemarks();
+                String se = StringUtil.toPascalCase(summaryOf.getName());
+                String si = StringUtil.toCamelCase(summaryOf.getName());
+                String pk = table.getPrimaryKeys().get(0);
+                String pn = StringUtil.toPascalCase(pk);
+                s.add("");
+                s.add("        // " + sm + "の集約先の消込");
+                s.add("        e.refer" + se + "s().forEach(" + si + " -> {");
+                s.add("            " + si + ".set" + pn + "(null);");
+                s.add("            if (" + si + ".update(at, by) != 1) {");
+                s.add("                throw new OptLockError(\"error.cant.update\", \"" + sm + "\");");
+                s.add("            }");
+                s.add("        });");
+            });
+
             s.add("");
             s.add("        if (e.delete() != 1) {");
             s.add("            throw new OptLockError(\"error.cant.delete\", \"" + table.getRemarks() + "\");");

@@ -455,7 +455,7 @@ public final class SqlGenerator extends BeanGenerator {
     private static void addStintSql(final List<String> sql, final TableInfo table) {
 
         if (table.getStintInfos().size() > 0) {
-            //            sql.add("    /*:is_stint*/ ");
+            sql.add("    /*:is_stint*/ "); // 制約モデル自体の検索画面で参照先の制約モデルを無効化するために必要
             for (TableInfo stint : table.getStintInfos()) {
                 List<String> primaryKeys = new ArrayList<String>(stint.getPrimaryKeys());
                 primaryKeys.remove(TEKIYO_BI.toLowerCase());
@@ -513,7 +513,7 @@ public final class SqlGenerator extends BeanGenerator {
                     }
                 }
             }
-            //            sql.add("    /*:is_stint*/ ");
+            sql.add("    /*:is_stint*/ ");
         }
     }
 

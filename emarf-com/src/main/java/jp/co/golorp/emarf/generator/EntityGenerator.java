@@ -404,7 +404,6 @@ public final class EntityGenerator extends BeanGenerator {
         }
 
         String e = StringUtil.toPascalCase(table.getName());
-
         s.add("");
         s.add("    /**");
         s.add("     * " + table.getRemarks() + "照会");
@@ -448,7 +447,6 @@ public final class EntityGenerator extends BeanGenerator {
                 }
             }
         }
-
         s.add("     * @return " + table.getRemarks());
         s.add("     */");
         s.add("    public static " + e + " get(" + getParams + ") {");
@@ -540,7 +538,9 @@ public final class EntityGenerator extends BeanGenerator {
         if (!table.isView()) {
             javaEntityCRUDInsert(table, s);
             if (!table.isStatusFlow()) {
-                javaEntityCRUDUpdate(table, s);
+                javaEntityCRUDUpdate(table, s, false);
+                javaEntityCRUDUpdate(table, s, true);
+                javaEntityCRUDUpdateSet(table, s);
                 javaEntityCRUDDelete(table, s);
                 javaEntityCRUDTruncate(table, s);
             }
@@ -945,8 +945,9 @@ public final class EntityGenerator extends BeanGenerator {
      * エンティティにUPDATE追加
      * @param table テーブル情報
      * @param s 出力文字列のリスト
+     * @param isAdjust true:調整、false:更新
      */
-    private static void javaEntityCRUDUpdate(final TableInfo table, final List<String> s) {
+    private static void javaEntityCRUDUpdate(final TableInfo table, final List<String> s, final boolean isAdjust) {
         s.add("");
         s.add("    /**");
         s.add("     * " + table.getRemarks() + "更新");
@@ -954,7 +955,11 @@ public final class EntityGenerator extends BeanGenerator {
         s.add("     * @param by 更新者");
         s.add("     * @return 更新件数");
         s.add("     */");
-        s.add("    public int update(final java.time.LocalDateTime at, final String by) {");
+        if (!isAdjust) {
+            s.add("    public int update(final java.time.LocalDateTime at, final String by) {");
+        } else {
+            s.add("    public int adjust(final java.time.LocalDateTime at, final String by) {");
+        }
         int j = 0;
         for (TableInfo child : table.getChildren()) { // 子モデル
             if (j++ == 0) {
@@ -1068,8 +1073,19 @@ public final class EntityGenerator extends BeanGenerator {
         }
         s.add("        String sql = \"UPDATE " + table.getName()
                 + "\\r\\nSET\\r\\n      \" + getSet() + \"\\r\\nWHERE\\r\\n    \" + getWhere();");
-        s.add("        return jp.co.golorp.emarf.sql.Queries.regist(sql, toValueMap(at, by));");
+        if (!isAdjust) {
+            s.add("        return jp.co.golorp.emarf.sql.Queries.regist(sql, toMap(at, by));");
+        } else {
+            s.add("        return jp.co.golorp.emarf.sql.Queries.regist(sql, toValueMap(at, by));");
+        }
         s.add("    }");
+    }
+
+    /**
+     * @param table
+     * @param s
+     */
+    private static void javaEntityCRUDUpdateSet(final TableInfo table, final List<String> s) {
         s.add("");
         s.add("    /** @return update用のset句 */");
         s.add("    private String getSet() {");

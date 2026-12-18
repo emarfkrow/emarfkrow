@@ -137,7 +137,15 @@ $(function() {
                     let gridName = clickedIds[clickedIds.length - 2];
                     let grid = Gridate.grids[gridName];
                     if (grid) {
-                        parentVal = grid.getData().getItems()[grid.getActiveCell().row][Casing.toUpper(stintName)];
+                        let activeCell = grid.getActiveCell();
+                        let r = activeCell.row;
+                        let gridData = grid.getData();
+                        let gridItems = gridData.getItems();
+                        let gridItem = gridItems[r];
+                        if (gridItem) {
+                            let itemName = Casing.toUpper(stintName);
+                            parentVal = gridItem[itemName];
+                        }
                     }
                 });
             }
@@ -421,6 +429,7 @@ let Dialogate = {
                             let querystring = href.substring(i + 1);
                             let querystrings = querystring.split('&');
                             let action = $searchForm.prop('action');
+                            let isStint = false;
                             for (let i in querystrings) {
                                 let getParams = querystrings[i].split('=');
                                 if (getParams[0] == 'action') {
@@ -433,8 +442,12 @@ let Dialogate = {
                                     }
                                     action += querystrings[i];
                                 }
+                                if (getParams[0] == 'isStint' && getParams[1] == '1') {
+                                    isStint = true;
+                                }
                             }
                             $searchForm.prop('action', action);
+                            $searchForm.find('.stint').toggle(isStint);
                         }
 
                         // 呼び出し元がグリッドでなく、検索項目が設定されている場合は、検索結果を初期表示

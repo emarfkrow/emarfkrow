@@ -746,15 +746,15 @@ public abstract class HtmlGenerator extends BeanGenerator {
         // プレフィクス毎にグループ化
         Map<String, List<TableInfo>> navs = new TreeMap<String, List<TableInfo>>();
 
-        for (TableInfo table : tables) {
+        for (TableInfo t : tables) {
 
             // 親モデルがあればスキップ
-            if (table.getParents().size() > 0) {
+            if (t.getParents().size() > 0) {
                 continue;
             }
 
             // テーブル名から「_」より前を取得
-            String name = table.getName();
+            String name = t.getName();
             String prefix = name.replaceAll("_.+$", "");
             String navKey = prefix;
 
@@ -780,7 +780,7 @@ public abstract class HtmlGenerator extends BeanGenerator {
                 navs.put(navKey, nav);
             }
 
-            nav.add(table);
+            nav.add(t);
         }
 
         List<String> s = new ArrayList<String>();
